@@ -33,10 +33,11 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref, useTemplateRef} from 'vue'
+import {computed, defineAsyncComponent, ref, useTemplateRef} from 'vue'
 import {Message, useMessageStore} from "@/stores/MessageStore";
 import {DateTime} from "luxon";
-import MessageListDialog from "@/components/dialogs/MessageListDialog.vue";
+
+const MessageListDialog = defineAsyncComponent(() => import("@/components/dialogs/MessageListDialog.vue"));
 
 const props = defineProps({
     /**

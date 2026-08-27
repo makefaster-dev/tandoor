@@ -29,12 +29,15 @@
 
 <script setup lang="ts">
 
+import {defineAsyncComponent} from "vue";
 import {useRoute} from "vue-router";
 import {getListModels} from "@/types/Models";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
-import MealPlanDeviceSettings from "@/components/settings/MealPlanDeviceSettings.vue";
-import AutoPlanDialog from "@/components/dialogs/AutoPlanDialog.vue";
-import MealPlanIcalDialog from "@/components/dialogs/MealPlanIcalDialog.vue";
+
+// these only render on the meal-plan route, so fetch them on demand
+const MealPlanDeviceSettings = defineAsyncComponent(() => import("@/components/settings/MealPlanDeviceSettings.vue"));
+const AutoPlanDialog = defineAsyncComponent(() => import("@/components/dialogs/AutoPlanDialog.vue"));
+const MealPlanIcalDialog = defineAsyncComponent(() => import("@/components/dialogs/MealPlanIcalDialog.vue"));
 
 const route = useRoute()
 

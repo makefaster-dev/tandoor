@@ -23,8 +23,10 @@
 <script setup lang="ts">
 
 import VClosableCardTitle from "@/components/dialogs/VClosableCardTitle.vue";
-import {ref} from "vue";
-import HelpView from "@/components/display/HelpView.vue";
+import {defineAsyncComponent, ref} from "vue";
+
+// only fetched when the help dialog is first opened, keeping it off the boot bundle
+const HelpView = defineAsyncComponent(() => import("@/components/display/HelpView.vue"));
 
 const dialog = ref(false)
 
