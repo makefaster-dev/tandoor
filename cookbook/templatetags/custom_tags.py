@@ -1,3 +1,5 @@
+import json
+import os
 import re
 from gettext import gettext as _
 
@@ -7,6 +9,8 @@ from django import template
 from django.db.models import Avg
 from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
 from django_scopes import ScopeError
 from markdown.extensions.tables import TableExtension
 from rest_framework.authtoken.models import Token
@@ -191,6 +195,82 @@ def bookmarklet(request):
                + server + prefix + static('js/bookmarklet_v3.js') + "? \
             r=\'+Math.floor(Math.random()*999999999);}})();'>Test</a>"
     return re.sub(r"[\n\t]*", "", bookmark)
+
+
+# stylesheets up to this size are inlined into the document instead of linked,
+# saving render-blocking round trips on the first paint
+VITE_INLINE_CSS_MAX_BYTES = 32 * 1024
+
+_vite_asset_cache = {}
+
+
+def _vite_entry_html(entry):
+    """
+    Build the html for a vite entry: small css inlined, large css linked,
+    followed by the module script tag. Cached per manifest mtime.
+    """
+    manifest_path = settings.DJANGO_VITE['default']['manifest_path']
+    mtime = os.path.getmtime(manifest_path)
+    cache_key = (entry, mtime)
+    if cache_key in _vite_asset_cache:
+        return _vite_asset_cache[cache_key]
+
+    with open(manifest_path) as f:
+        manifest = json.load(f)
+
+    css_files = []
+    seen = set()
+
+    def walk(key):
+        if key in seen or key not in manifest:
+            return
+        seen.add(key)
+        chunk = manifest[key]
+        for css in chunk.get('css', []):
+            if css not in css_files:
+                css_files.append(css)
+        for imported in chunk.get('imports', []):
+            walk(imported)
+
+    walk(entry)
+
+    parts = []
+    assets_dir = os.path.dirname(manifest_path)
+    for css in css_files:
+        css_path = os.path.join(assets_dir, css)
+        try:
+            size = os.path.getsize(css_path)
+        except OSError:
+            size = None
+        if size is not None and size <= VITE_INLINE_CSS_MAX_BYTES:
+            with open(css_path, encoding='utf-8') as f:
+                content = f.read()
+            # relative url() references would break when inlined; keep those linked
+            if 'url(' not in content:
+                parts.append(f'<style>{content}</style>')
+                continue
+        parts.append(f'<link rel="stylesheet" href="{escape(static("vue3/" + css))}">')
+
+    entry_file = manifest[entry]['file']
+    parts.append(f'<script type="module" crossorigin src="{escape(static("vue3/" + entry_file))}"></script>')
+
+    html = mark_safe('\n'.join(parts))
+    _vite_asset_cache.clear()
+    _vite_asset_cache[cache_key] = html
+    return html
+
+
+@register.simple_tag
+def vite_asset_inline_css(entry):
+    """
+    Like django-vite's vite_asset, but inlines small render-blocking
+    stylesheets directly into the document. Falls back to vite_asset in dev
+    mode where assets come from the vite dev server.
+    """
+    if settings.DJANGO_VITE['default'].get('dev_mode'):
+        from django_vite.templatetags.django_vite import vite_asset
+        return vite_asset(entry)
+    return _vite_entry_html(entry)
 
 
 @register.simple_tag
