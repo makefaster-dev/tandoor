@@ -89,6 +89,21 @@ registerRoute(
     })
 )
 
+// recipe list queries paint the start page; answer repeat visits from cache
+// immediately and refresh the cached copy in the background
+registerRoute(
+    ({url, request}) => request.method === 'GET' && url.pathname.endsWith('/api/recipe/'),
+    new StaleWhileRevalidate({
+        cacheName: 'api-recipe-list',
+        plugins: [
+            new ExpirationPlugin({
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24,
+            }),
+        ],
+    })
+)
+
 const queue = new Queue('shopping-sync-queue', {
     maxRetentionTime: 7 * 24 * 60,
 });

@@ -22,6 +22,7 @@ from django.shortcuts import get_object_or_404, render
 from django.templatetags.static import static
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 from django_scopes import scopes_disabled
 from drf_spectacular.views import SpectacularRedocView, SpectacularSwaggerView
@@ -49,7 +50,11 @@ def index(request, path=None, resource=None):
         return HttpResponseRedirect(reverse('view_invite', args=[value]))
 
     if request.user.is_authenticated or re.search(r'/recipe/\d+/', request.path[:512]) and request.GET.get('share'):
-        return render(request, 'frontend/tandoor.html', {})
+        response = render(request, 'frontend/tandoor.html', {})
+        # short private freshness window so repeat navigations reuse the cached
+        # shell; hashed asset URLs keep a briefly stale shell safe
+        patch_cache_control(response, private=True, max_age=60)
+        return response
     else:
         return HttpResponseRedirect(reverse('account_login') + '?next=' + request.path)
 
