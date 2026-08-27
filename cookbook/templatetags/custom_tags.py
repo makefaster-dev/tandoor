@@ -274,6 +274,38 @@ def vite_asset_inline_css(entry):
 
 
 @register.simple_tag
+def spa_boot_data(request):
+    """
+    The API payloads the SPA needs before it can render anything, embedded in
+    the served document so the client skips those blocking round trips on boot.
+    Shapes mirror the corresponding REST endpoints exactly.
+    """
+    if not request.user.is_authenticated or not getattr(request, 'space', None):
+        return None
+    try:
+        from django_scopes import scopes_disabled
+
+        from cookbook.models import Space, UserSpace
+        from cookbook.serializer import SpaceSerializer, UserPreferenceSerializer, UserSpaceSerializer
+        from cookbook.views.api import ServerSettingsViewSet
+
+        ctx = {'request': request}
+        with scopes_disabled():
+            user_spaces = UserSpace.objects.filter(user=request.user)
+            spaces = Space.objects.filter(id__in=user_spaces.values_list('space_id', flat=True))
+            return {
+                'user_preference': [UserPreferenceSerializer(request.user.userpreference, context=ctx).data],
+                'server_settings': ServerSettingsViewSet().current(request).data,
+                'space_current': SpaceSerializer(request.space, context=ctx).data,
+                'user_space_all_personal': UserSpaceSerializer(user_spaces, many=True, context=ctx).data,
+                'space_list': SpaceSerializer(spaces, many=True, context=ctx).data,
+            }
+    except Exception:
+        # boot data is an optimization only — the SPA falls back to fetching
+        return None
+
+
+@register.simple_tag
 def user_prefs(request):
     from cookbook.serializer import \
         UserPreferenceSerializer  # putting it with imports caused circular execution

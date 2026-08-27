@@ -1,13 +1,45 @@
 import {acceptHMRUpdate, defineStore} from 'pinia'
 import {useStorage} from "@vueuse/core";
 import {ErrorMessageType, PreparedMessage, useMessageStore} from "@/stores/MessageStore";
-import {ApiApi, ServerSettings, Space, Unit, UserPreference, UserSpace} from "@/openapi";
+import {
+    ApiApi,
+    ServerSettings,
+    ServerSettingsFromJSON,
+    Space,
+    SpaceFromJSON,
+    Unit,
+    UserPreference,
+    UserPreferenceFromJSON,
+    UserSpace,
+    UserSpaceFromJSON
+} from "@/openapi";
 import {ShoppingGroupingOptions} from "@/types/Shopping";
 import {computed, ComputedRef, ref} from "vue";
 import {DeviceSettings} from "@/types/settings";
 import {useTheme} from "vuetify";
 import {useRouter} from "vue-router";
 import {useRouteQuery} from "@vueuse/router";
+
+/**
+ * boot-critical API payloads inlined into the served document (see the
+ * spa_boot_data template tag) so the first render does not wait on the
+ * corresponding round trips. Each payload is consumed at most once per page
+ * load; later store refreshes always hit the API.
+ */
+let bootData: Record<string, any> | null | undefined = undefined
+
+function takeBootData(key: string): any {
+    if (bootData === undefined) {
+        const el = document.getElementById('tandoor_boot_data')
+        bootData = el ? JSON.parse(el.textContent || 'null') : null
+    }
+    if (!bootData || !(key in bootData)) {
+        return null
+    }
+    const value = bootData[key]
+    delete bootData[key]
+    return value
+}
 
 const DEVICE_SETTINGS_KEY = 'TANDOOR_DEVICE_SETTINGS'
 const USER_PREFERENCE_KEY = 'TANDOOR_USER_PREFERENCE'
@@ -81,6 +113,14 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
      * retrieve user settings from DB
      */
     function loadUserSettings() {
+        const inline = takeBootData('user_preference')
+        if (inline && inline.length == 1) {
+            userSettings.value = UserPreferenceFromJSON(inline[0])
+            isAuthenticated.value = true
+            updateTheme()
+            loadDefaultUnit()
+            return Promise.resolve()
+        }
         console.log('loading user settings from DB')
         let api = new ApiApi()
         return api.apiUserPreferenceList().then(r => {
@@ -142,6 +182,11 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
      * retrieves server settings from API
      */
     function loadServerSettings() {
+        const inline = takeBootData('server_settings')
+        if (inline) {
+            serverSettings.value = ServerSettingsFromJSON(inline)
+            return Promise.resolve()
+        }
         let api = new ApiApi()
         return api.apiServerSettingsCurrentRetrieve().then(r => {
             serverSettings.value = r
@@ -154,6 +199,11 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
      * load data for currently active space
      */
     function loadActiveSpace() {
+        const inline = takeBootData('space_current')
+        if (inline) {
+            activeSpace.value = SpaceFromJSON(inline)
+            return Promise.resolve()
+        }
         let api = new ApiApi()
         return api.apiSpaceCurrentRetrieve().then(r => {
             activeSpace.value = r
@@ -168,6 +218,11 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
      * load user spaces (permission mapping ot space)
      */
     function loadUserSpaces() {
+        const inline = takeBootData('user_space_all_personal')
+        if (inline) {
+            userSpaces.value = inline.map(UserSpaceFromJSON)
+            return Promise.resolve()
+        }
         let api = new ApiApi()
         return api.apiUserSpaceAllPersonalList().then(r => {
             userSpaces.value = r
@@ -183,6 +238,11 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
      */
     // TODO maybe change userspace api to include space as nested property to make this call redundant
     function loadSpaces() {
+        const inline = takeBootData('space_list')
+        if (inline) {
+            spaces.value = inline.map(SpaceFromJSON)
+            return Promise.resolve()
+        }
         let api = new ApiApi()
 
         return api.apiSpaceList().then(r => {

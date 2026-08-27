@@ -54,6 +54,9 @@
 
 <div id="app"></div>
 
+{% spa_boot_data request as boot_data %}
+{% if boot_data %}{{ boot_data|json_script:'tandoor_boot_data' }}{% endif %}
+
 {% vite_hmr_client %}
 {% vite_asset_inline_css 'src/apps/tandoor/main.ts' %}
 
