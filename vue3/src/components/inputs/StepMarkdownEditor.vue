@@ -34,6 +34,11 @@
 import {Ingredient, Step} from "@/openapi";
 import IngredientString from "@/components/display/IngredientString.vue";
 import {computed, nextTick, onMounted, useTemplateRef} from "vue";
+import mavonEditorPlugin from "mavon-editor";
+import "mavon-editor/dist/css/index.css";
+
+// registered locally instead of app-wide so the editor stays off the boot bundle
+const MavonEditor = mavonEditorPlugin.mavonEditor;
 
 const step = defineModel<Step>({required: true})
 

@@ -5,13 +5,10 @@ import {createPinia} from 'pinia'
 import App from './Tandoor.vue'
 
 import vuetify from "@/vuetify";
-import mavonEditor from 'mavon-editor'
-import 'mavon-editor/dist/css/index.css'
 import 'vite/modulepreload-polyfill';
 import {createRulesPlugin} from 'vuetify/labs/rules'
 
 import {setupI18n} from "@/i18n";
-import MealPlanPage from "@/pages/MealPlanPage.vue";
 import {TANDOOR_PLUGINS, TandoorPlugin} from "@/types/Plugins.ts";
 
 let routes = [
@@ -25,7 +22,7 @@ let routes = [
     //{path: '/settings/:page', component: SettingsPage, name: 'view_settings_page', props: true},
     {path: '/advanced-search', component: () => import("@/pages/SearchPage.vue"), name: 'SearchPage', meta: {title: 'Search'}},
     {path: '/shopping', component: () => import("@/pages/ShoppingListPage.vue"), name: 'ShoppingListPage', meta: {title: 'Shopping_list'}},
-    {path: '/mealplan', component: MealPlanPage, name: 'MealPlanPage', meta: {title: 'Meal_Plan'}},
+    {path: '/mealplan', component: () => import("@/pages/MealPlanPage.vue"), name: 'MealPlanPage', meta: {title: 'Meal_Plan'}},
     {path: '/books', component: () => import("@/pages/BooksPage.vue"), name: 'BooksPage', meta: {title: 'Books'}},
     {path: '/book/:bookId', component: () => import("@/pages/BookViewPage.vue"), name: 'BookViewPage', props: true, meta: {title: 'Book'}},
     {path: '/recipe/import', component: () => import("@/pages/RecipeImportPage.vue"), name: 'RecipeImportPage', meta: {title: 'Import'}},
@@ -88,6 +85,5 @@ app.use(vuetify)
 app.use(createRulesPlugin({ /* options */}, vuetify.locale))
 app.use(router)
 app.use(i18n)
-app.use(mavonEditor) // TODO only use on pages that need it
 
 app.mount('#app')
