@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build --emptyOutDir",
+    "dev": "node scripts/subset-fontawesome.mjs && vite",
+    "build": "node scripts/subset-fontawesome.mjs && vite build --emptyOutDir",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -33,6 +33,7 @@
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/tsconfig": "^0.8.1",
     "esbuild-register": "^3.6.0",
+    "fontawesome-subset": "^4.6.0",
     "jsdom": "^29.0.0",
     "typescript": "^5.8.3",
     "vite": "8.0.16",
